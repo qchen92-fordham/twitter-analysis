@@ -1,0 +1,40 @@
+version: "3.9"
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: twitter-insights:latest
+    container_name: twitter_insights_api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      # Required: set your xAI API key here or in a .env file
+      - GROK_API_KEY=${GROK_API_KEY:-}
+      - GROK_BASE_URL=${GROK_BASE_URL:-https://api.x.ai/v1}
+      - GROK_MODEL=${GROK_MODEL:-grok-3-mini}
+      - DATABASE_URL=sqlite+aiosqlite:///./data/twitter_insights.db
+      - INBOUND_RATE_LIMIT=${INBOUND_RATE_LIMIT:-100}
+      - GROK_RATE_LIMIT=${GROK_RATE_LIMIT:-10}
+      - BATCH_SIZE=${BATCH_SIZE:-20}
+      - DEBUG=${DEBUG:-false}
+    volumes:
+      # Persist SQLite database outside the container
+      - twitter_insights_data:/app/data
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 1G
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  twitter_insights_data:
+    driver: local
